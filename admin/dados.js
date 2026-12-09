@@ -29,6 +29,7 @@ export const ENVIO = {
 
 const DETALHE = {
   accredited: "Pagamento aprovado",
+  venda_avulsa: "Venda lançada à mão",
   pending_waiting_payment: "Aguardando o cliente pagar (Pix/boleto)",
   pending_waiting_transfer: "Aguardando a transferência do Pix",
   pending_contingency: "Em processamento",
@@ -53,8 +54,12 @@ const DETALHE = {
 };
 export const detalheStatus = (d) => (d ? DETALHE[d] || d : "");
 
+// Vendas lançadas à mão no painel (fora do site): tipo_pagamento "avulsa".
+export const FORMA_AVULSA = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão", outro: "Outro" };
+
 export function nomeMetodo(p) {
   const t = p.tipo_pagamento, m = p.metodo_pagamento;
+  if (t === "avulsa") return `Avulsa · ${FORMA_AVULSA[m] || "Outro"}`;
   if (t === "bank_transfer" || m === "pix") return "Pix";
   if (t === "credit_card") return "Cartão de crédito";
   if (t === "debit_card") return "Cartão de débito";
@@ -98,6 +103,7 @@ export function preparar(pedidos, config = {}) {
     const e = p.endereco && typeof p.endereco === "object" ? p.endereco : {};
     const itens = Array.isArray(p.itens) ? p.itens : [];
     p._pago = p.status === "approved";
+    p._avulsa = p.tipo_pagamento === "avulsa";
     const quando = p._pago && p.pago_em ? p.pago_em : p.criado_em;
     p._data = diaBRT(quando);
     p._hora = horaBRT(quando);
@@ -269,6 +275,7 @@ export const LIMITE_VIP_CENTAVOS = 20000;
 export function agruparClientes(pedidos) {
   const m = new Map();
   for (const p of pedidos) {
+    if (p._avulsa && !p.nome && !p.whatsapp) continue; // venda avulsa sem cliente identificado
     let c = m.get(p._cliente);
     if (!c) {
       c = { key: p._cliente, nome: p.nome, email: p.email, whatsapp: p.whatsapp, cpf: p.cpf, cidade: p._cidade, uf: p._uf, pedidos: [], pagos: 0, gasto: 0, primeiro: null, ultimo: null };
