@@ -53,6 +53,10 @@ export function criarGaveta(ctx) {
   }
 
   function secaoEntrega(p) {
+    if (p._avulsa) {
+      return html`<section class="gv-sec"><h4>${icone("pin", 15)}Venda avulsa</h4>
+        <p class="muted">Venda feita fora do site e lançada à mão${p._cidade !== "—" ? ` (${p._cidade})` : ""}. Sem frete e sem taxa do Mercado Pago.</p></section>`;
+    }
     const linhas = enderecoLinhas(p);
     return html`<section class="gv-sec"><h4>${icone("pin", 15)}Entrega</h4>
       ${linhas.length
@@ -81,7 +85,7 @@ export function criarGaveta(ctx) {
       </table></div>
       <dl class="dl dl-soma">
         <dt>Produtos</dt><dd>${brl(p._subtotal)}</dd>
-        ${p._desconto ? html`<dt>Cupom ${p.cupom ? html`<code>${p.cupom}</code>` : ""}</dt><dd class="neg">−${brl(p._desconto)}</dd>` : ""}
+        ${p._desconto ? html`<dt>${p._avulsa ? "Desconto (preço combinado)" : html`Cupom ${p.cupom ? html`<code>${p.cupom}</code>` : ""}`}</dt><dd class="neg">−${brl(p._desconto)}</dd>` : ""}
         <dt>Frete</dt><dd>${p._frete ? brl(p._frete) : "Grátis"}</dd>
         <dt class="forte">Total pago</dt><dd class="forte">${brl(p._total)}</dd>
       </dl>
@@ -105,6 +109,12 @@ export function criarGaveta(ctx) {
   }
 
   function secaoEnvio(p) {
+    if (p._avulsa) {
+      return html`<section class="gv-sec"><h4>${icone("edit", 15)}Anotação</h4>
+        ${p.obs ? html`<p class="pre">${p.obs}</p>` : html`<p class="muted">Sem observação.</p>`}
+        <div class="gv-acoes"><button type="button" class="btn btn-sec" data-acao="apagar-avulsa">${icone("xcircle", 15)}<span>Apagar esta venda avulsa</span></button></div>
+        <p class="muted">Lançou errado? Apague e registre de novo.</p></section>`;
+    }
     if (!p._pago) {
       return html`<section class="gv-sec"><h4>${icone("truck", 15)}Envio</h4>
         <p class="muted">O controle de envio fica disponível quando o pagamento for aprovado.</p></section>`;
@@ -214,6 +224,19 @@ export function criarGaveta(ctx) {
       abrirCliente(el.dataset.chave);
     } else if (acao === "abrir-pedido") {
       abrirPedido(el.dataset.ref);
+    } else if (acao === "apagar-avulsa" && atual) {
+      const ref = atual.chave;
+      if (!confirm(`Apagar a venda avulsa ${ref}? Isso não pode ser desfeito.`)) return;
+      el.disabled = true;
+      try {
+        await api(`/admin/pedidos/avulsa?ref=${encodeURIComponent(ref)}`, { method: "DELETE" });
+        fechar();
+        toast(`Venda ${ref} apagada.`, "ok");
+        await ctx.recarregar();
+      } catch (e) {
+        toast(e.message || "Não consegui apagar.", "erro");
+        el.disabled = false;
+      }
     }
   });
 

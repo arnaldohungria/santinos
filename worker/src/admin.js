@@ -3,6 +3,7 @@ import { PRECOS } from "./catalogo.js";
 import { sincronizarPagamentos } from "./pedidos.js";
 import { listarParaAdmin, moderar, apagar as apagarAvaliacao } from "./avaliacoes.js";
 import * as consig from "./consignados.js";
+import { registrarAvulsa, apagarAvulsa } from "./avulsas.js";
 
 const STATUS_ENVIO = ["novo", "separado", "enviado", "entregue"];
 const LIMITE_LISTA = 5000; // pedidos por chamada — sobra muito pra uma loja desse porte
@@ -316,6 +317,12 @@ export async function handleAdmin(req, env, url) {
   if (p === "/admin/ping" && m === "GET") return resp({ ok: true }, 200, env);
   if (p === "/admin/pedidos" && m === "GET") return listarPedidos(env);
   if (p === "/admin/pedidos/atualizar" && m === "POST") return atualizarPedidos(req, env);
+  if (p === "/admin/pedidos/avulsa") {
+    let x = null;
+    if (m === "POST") x = await registrarAvulsa(await corpoJson(req), env);
+    else if (m === "DELETE") x = await apagarAvulsa(url, env);
+    if (x) return resp(x.corpo, x.status, env);
+  }
   if (p === "/admin/cupons") {
     if (m === "GET") return listarCupons(env);
     if (m === "POST") return salvarCupom(req, env);

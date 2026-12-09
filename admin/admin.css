@@ -482,3 +482,7 @@ textarea { resize: vertical; width: 100%; }
   .comp-assin span { display: block; border-top: 1px solid #000; margin-bottom: 1.5mm; }
   .comp-rodape { margin-top: 8mm; font-size: 8pt; color: #666; }
 }
+
+/* ---------- Venda avulsa ---------- */
+.avulsa-card { margin-bottom: 16px; }
+.gv-sec .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
